@@ -1,0 +1,6 @@
+load course and marks:
+
+LOAD DATA INFILE 'C:/ProgramData/MySQL/MySQL Server 8.0/Uploads/CourseFile.txt' INTO TABLE Courses FIELDS TERMINATED BY ',' LINES TERMINATED BY '\n' (@user_id, course_code, @test1, @test2, @test3, @exam) SET user_id = CAST(@user_id AS UNSIGNED), Test1 = CAST(@test1 AS UNSIGNED), Test2 = CAST(@test2 AS UNSIGNED), Test3 = CAST(@test3 AS UNSIGNED), Exam = CAST(@exam AS UNSIGNED);
+
+delete from courses;
+

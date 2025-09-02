@@ -1,0 +1,180 @@
+<?php
+session_start();
+require('functions.php');
+require('authentication.php');
+
+if (!isset($_SESSION["username"])) {
+    header("Location: login.php");
+    exit();
+}
+
+if (!isset($_GET['studentId'])) {
+    header("Location: students.php");
+    exit();
+}
+
+$studentId = $_GET['studentId'];
+
+// Instantiate your Database class using session credentials
+$database = new Database($_SESSION["username"], $_SESSION["password"]);
+$result = $database->getStudentDetails($studentId);
+?>
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Student Results</title>
+    <meta name="description" content="">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Same icons as students.php -->
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+
+    <!-- Same inlined CSS as students.php -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Roboto", sans-serif;
+            font-optical-sizing: auto;
+            font-weight: 600;
+            font-style: normal;
+            font-variation-settings: "wdth" 100;
+        }
+        
+        body {
+            background: url(bg.jpg);
+            background-size: cover;
+        }
+        
+        .container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            position: relative;
+        }
+        
+        .box {
+            width: 1500px;
+            background: #fff;
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 2px 2px 15px 2px rgba(0, 0, 0, 0.1),
+                        -2px -0px 15px 2px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+        }
+        
+        .header p {
+            font-size: 25px;
+            font-weight: 800;
+            margin-top: 10px;
+            text-align: center;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 30px;
+        }
+        
+        table thead {
+            background-color: #1e263a;
+            color: #fff;
+        }
+        
+        table th, table td {
+            padding: 10px;
+            border: 1px solid #ccc;
+            text-align: center;
+        }
+        
+        table tbody tr:hover {
+            background-color: #f2f2f2;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="box">
+            <div class="header">
+                <p>Student Results</p>
+            </div>
+
+            <?php
+            // Check if we got any rows from getStudentDetails
+            if ($result && $result->num_rows > 0) {
+                // Collect all rows into an array
+                $rows = [];
+                while ($row = $result->fetch_assoc()) {
+                    $rows[] = $row;
+                }
+
+                // The first row has the student's name and ID
+                $studentName = $rows[0]['name'];
+                $studentID   = $rows[0]['id'];
+
+                // Display some header info
+                echo "<h2 style='text-align:center;'>"
+                     . "Name: " . htmlspecialchars($studentName)
+                     . " (ID: " . htmlspecialchars($studentID) . ")"
+                     . "</h2>";
+
+                // Build a table of courses
+                echo "<table>";
+                echo "<thead>";
+                echo "<tr>";
+                echo "<th>Course Code</th>";
+                echo "<th>Test1</th>";
+                echo "<th>Test2</th>";
+                echo "<th>Test3</th>";
+                echo "<th>Exam</th>";
+                echo "<th>Final Grade</th>";
+                echo "</tr>";
+                echo "</thead>";
+                echo "<tbody>";
+
+                $hasCourse = false;
+                foreach ($rows as $r) {
+                    if (empty($r['course_code'])) {
+                        continue;
+                    }
+                    $hasCourse = true;
+
+                    $test1 = (float)$r['Test1'];
+                    $test2 = (float)$r['Test2'];
+                    $test3 = (float)$r['Test3'];
+                    $exam  = (float)$r['Exam'];
+                    $finalGrade = ($test1 * 0.2) + ($test2 * 0.2) + ($test3 * 0.2) + ($exam * 0.4);
+                    $finalGrade = number_format($finalGrade, 1);
+
+                    echo "<tr>";
+                    echo "<td>" . htmlspecialchars($r['course_code']) . "</td>";
+                    echo "<td>" . htmlspecialchars($r['Test1']) . "</td>";
+                    echo "<td>" . htmlspecialchars($r['Test2']) . "</td>";
+                    echo "<td>" . htmlspecialchars($r['Test3']) . "</td>";
+                    echo "<td>" . htmlspecialchars($r['Exam']) . "</td>";
+                    echo "<td>" . $finalGrade . "</td>";
+                    echo "</tr>";
+                }
+                echo "</tbody>";
+                echo "</table>";
+
+                if (!$hasCourse) {
+                    echo "<p style='text-align:center; margin-top:20px;'>No courses found for this student.</p>";
+                }
+
+
+            } else {
+                echo "<p style='text-align:center; margin-top:20px;'>No data found for this student.</p>";
+            }
+            ?>
+        </div>
+    </div>
+</body>
+</html>
